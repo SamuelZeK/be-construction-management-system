@@ -1,13 +1,22 @@
-const express = require("express");
-const cors = require("cors");
+import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+import { connectToDB } from "./config/db";
+// import
 
-const port = process.env.PORT || 8080;
+dotenv.config();
+
+connectToDB();
+
+const PORT = process.env.PORT || 8080;
 
 const app = express();
 
 app.use(cors());
 
-app.get("/", (req, res) => res.send("Hello"));
+app.use(express.json());
+
+app.get("/", (req, res) => res.send("API working"));
 
 app.get("/healthz", (req, res) => res.sendStatus(200));
 
