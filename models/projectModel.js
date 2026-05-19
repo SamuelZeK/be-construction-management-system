@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { userSchema } from "./userModel";
+// import { userSchema } from "./userModel.js";
 
 const projectSchema = new mongoose.Schema({
   name: { type: String, unique: true, required: true },
@@ -14,15 +14,16 @@ const projectSchema = new mongoose.Schema({
     },
     required: true,
   },
-  crews: {
-    type: [
-      {
-        type: mongoose.SchemaTypes.ObjectId,
-        ref: "User",
-      },
-    ],
-    default: [],
-  },
+  // crews: {
+  //   // type: [
+  //   //   {
+  //   //     type: mongoose.SchemaTypes.ObjectId,
+  //   //     ref: "User",
+  //   //   },
+  //   // ],
+
+  //   default: [],
+  // },
   instructions: {
     type: [
       {

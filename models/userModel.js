@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { toTitleCase } from "../utils/util";
+import { toTitleCase } from "../utils/util.js";
 
 const userSchema = new mongoose.Schema({
   email: {
@@ -26,10 +26,14 @@ const userSchema = new mongoose.Schema({
     required: true,
     minLength: 1,
   },
+  password: { type: String, required: true },
   role: { type: String, required: true },
-  projects: [{ type: mongoose.SchemaTypes.ObjectId, ref: "Project" }],
+  projects: {
+    type: [{ type: mongoose.SchemaTypes.ObjectId, ref: "Project" }],
+    default: [],
+  },
   createdAt: { type: Date, required: true, default: () => Date.now() },
-  active: { type: boolean, default: false },
+  active: { type: Boolean, default: false },
 });
 
 userSchema.statics.findByEmail = function (email) {

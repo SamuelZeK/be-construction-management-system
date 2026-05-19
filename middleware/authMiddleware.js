@@ -6,8 +6,8 @@ const authMiddleware = (req, res, next) => {
   if (!authHeader)
     return res.status(401).json({ success: false, message: "Unauthenticated" });
   try {
-    const { id } = jwt.verify(token, process.env.JWT_SECRET);
-    req.body.id = id;
+    const { id, role } = jwt.verify(token, process.env.JWT_SECRET);
+    req.body.userId = id;
     next();
   } catch {
     res.json({ success: false, message: "Error" });
