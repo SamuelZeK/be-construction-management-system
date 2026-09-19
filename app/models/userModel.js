@@ -27,13 +27,18 @@ const userSchema = new mongoose.Schema({
     minLength: 1,
   },
   password: { type: String, required: true },
-  role: { type: String, required: true },
+  role: {
+    type: String,
+    enum: ["crew", "contractor", "admin", "superadmin"],
+    required: true,
+  },
   projects: {
     type: [{ type: mongoose.SchemaTypes.ObjectId, ref: "Project" }],
     default: [],
   },
-  createdAt: { type: Date, required: true, default: () => Date.now() },
   active: { type: Boolean, default: false },
+  new: { type: Boolean, default: true },
+  createdAt: { type: Date, required: true, default: () => Date.now() },
 });
 
 userSchema.statics.findByEmail = function (email) {

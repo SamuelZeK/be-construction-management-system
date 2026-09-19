@@ -59,21 +59,27 @@ const loginUser = async (req, res) => {
 
 const createPassword = async (req, res) => {
   const { password } = req.body;
+  let response;
   try {
     const userInfo = jwt.verify(token, process.env.JWT_SECRET);
     const { firstName, lastName, email } = userInfo;
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = new userModel({ ...userInfo, password });
     await user.save();
-    res.json({ success: true, message: "Wait for activation" });
+    response = {
+      success: true,
+      data: "Password successfully created. Wait for activation",
+    };
   } catch {
-    return res.json({ success: false, message: "Error" });
+    response = { success: false, message: "Error" };
   }
+  res.json(response);
 };
 
 const sendVerificationLink = async (req, res) => {
   const { firstName, lastName, email } = req.body;
   const user = { firstName, lastName, email };
+  let response;
   const transporter = nodemailer.createTransport("SMTP", {
     service: "gmail",
     auth: {
@@ -81,12 +87,6 @@ const sendVerificationLink = async (req, res) => {
       password: process.env.USER_EMAIL_PASSWORD,
     },
   });
-  try {
-    await transporter.verify();
-    console.log("Server is ready to take our messages");
-  } catch (err) {
-    console.error("Verification failed:", err);
-  }
 
   const mailConfiguration = {
     from: process.env.USER_EMAIL_ADDRESS,
@@ -96,8 +96,12 @@ const sendVerificationLink = async (req, res) => {
   };
 
   try {
+    await transporter.verify();
     let exists = await userModel.findOne({ email });
-    if (exists) res.json({ success: false, message: "User already exists" });
+    if (exists) {
+      response = { success: false, message: "User already exists" };
+      throw new Error("User already exists");
+    }
 
     const token = jwt.sign(user, process.env.JWT_SECRET, {
       expiresIn: "7d",
@@ -111,37 +115,66 @@ const sendVerificationLink = async (req, res) => {
       });
       transporter.close();
     });
+    response = { success: true, data: "Verification link sent" };
   } catch {
-    res.json({ success: false, message: "Server error" });
+    response = response || {
+      success: false,
+      message: "Error sending verification link",
+    };
   }
+  res.json(response);
 };
 
 const verifyEmail = async (req, res) => {
   const token = req.params.token;
+  let response;
   try {
     const user = jwt.verify(token, process.env.JWT_SECRET);
-    req.json({ success: true, user, token });
+    response = { success: true, user, token };
   } catch {
-    req.body.json({ success: false, message: "Link expired" });
+    response = { success: false, message: "Link expired" };
   }
+  res.json(response);
 };
 
 const activateUser = async (req, res) => {
   const { id } = req.body;
+  let response;
   try {
     const user = userModel.findOne({ _id: id });
     user.activate();
-    res.json({ success: true, message: "User activated" });
+    response = { success: true, data: user };
   } catch {
-    res.json({ success: false, message: "Error" });
+    response = { success: false, message: "Error" };
   }
+  res.json(response);
 };
 
-const getUserByEmail = async (email) => {
+const getUserByEmail = async (req, res) => {
+  const { email } = req.body;
+  let response;
   try {
     const user = userModel.findOne({ email });
-    if (user) return user;
-  } catch {}
+    response = { success: true, data: user };
+  } catch {
+    response = { success: false, message: "User can not be found" };
+  }
+  res.json(response);
+};
+
+const getNewUsers = async (req, res) => {
+  const { role } = req.body;
+  let queryObject = { new: true };
+  if (role != "superadmin")
+    queryObject = { ...queryObject, role: { $ne: "admin" } };
+  let response;
+  try {
+    const users = userModel.find({ new: true });
+    response = { success: true, data: users };
+  } catch {
+    response = { success: false, message: "Could not find new users" };
+  }
+  return response;
 };
 
 const getAdmins = async (req, res) => {
@@ -151,8 +184,8 @@ const getAdmins = async (req, res) => {
   if (userName) queryObject = { ...queryObject, userName };
   try {
     const admin = await userModel.findOne(queryObject);
-    if (!admin) throw new Error("Admin name not found in getting");
-    response = { success: true, admin };
+    if (!admin) throw new Error("Admin name not found");
+    response = { success: true, data: admin };
   } catch (error) {
     response = {
       success: false,
@@ -173,6 +206,7 @@ const getContractors = async (req, res) => {
   } = req.body;
   let queryObject = { role: "contractor" };
   let projectQueryObject = {};
+  console.log("from getContractors");
 
   if (projectId)
     projectQueryObject = {
@@ -184,10 +218,11 @@ const getContractors = async (req, res) => {
       ...projectQueryObject,
       name: projectName,
     };
-  queryObject = {
-    ...queryObject,
-    projectObjects: { $elemMatch: projectQueryObject },
-  };
+  if (Object.keys(projectQueryObject).length)
+    queryObject = {
+      ...queryObject,
+      projectObjects: { $elemMatch: projectQueryObject },
+    };
 
   if (contractorId) queryObject = { ...queryObject, _id: contractorId };
   if (contractorEmail) queryObject = { ...queryObject, email: contractorEmail };
@@ -212,22 +247,29 @@ const getContractors = async (req, res) => {
           from: "projects",
           localField: "projects",
           foreignField: "_id",
-          as: "projectObject",
+          as: "projectObjects",
         },
       },
       { $match: queryObject },
+      {
+        $project: {
+          email: 1,
+          firstName: 1,
+          lastName: 1,
+          role: 1,
+          active: 1,
+          projects: "$projectObjects",
+        },
+      },
     ]);
-    if (!contractors)
-      throw new Error(
-        "Contractor name not found in getting contractors by project",
-      );
-    response = { success: true, contractors };
+    response = { success: true, data: contractors };
   } catch (error) {
     response = {
       success: false,
       message: "Error getting contractors by project",
     };
   }
+  console.log(response);
   // console.log(response);
   res.json(response);
 };
@@ -264,10 +306,11 @@ const getCrews = async (req, res) => {
       $and: projectNameQueryObjArray,
     };
   }
-  queryObject = {
-    ...queryObject,
-    projectObjects: { $elemMatch: projectQueryObject },
-  };
+  if (Object.keys(projectQueryObject).length)
+    queryObject = {
+      ...queryObject,
+      projectObjects: { $elemMatch: projectQueryObject },
+    };
 
   if (contractorId)
     contractorQueryObject = {
@@ -300,10 +343,11 @@ const getCrews = async (req, res) => {
       ...contractorQueryObject,
       email: contractorEmail,
     };
-  queryObject = {
-    ...queryObject,
-    contractors: { $elemMatch: contractorQueryObject },
-  };
+  if (Object.keys(contractorQueryObject).length)
+    queryObject = {
+      ...queryObject,
+      contractors: { $elemMatch: contractorQueryObject },
+    };
 
   if (crewId) queryObject = { ...queryObject, _id: crewId };
   if (crewName) {
@@ -319,8 +363,10 @@ const getCrews = async (req, res) => {
   if (crewEmail) queryObject = { ...queryObject, email: crewEmail };
 
   let response;
+  let crews;
+  console.log(queryObject);
   try {
-    const contractors = await userModel.aggregate([
+    crews = await userModel.aggregate([
       {
         $lookup: {
           from: "projects",
@@ -338,14 +384,26 @@ const getCrews = async (req, res) => {
         },
       },
       { $match: queryObject },
+      {
+        $project: {
+          email: 1,
+          firstName: 1,
+          lastName: 1,
+          role: 1,
+          projects: "$projectObjects",
+          active: 1,
+          _id: 0,
+        },
+      },
     ]);
-    if (!project)
-      throw new Error("Project name not found in getting crews by project");
-    response = { success: true, crews: project.crews };
+    response = { success: true, data: crews };
+    console.log("queryObject", queryObject);
   } catch (error) {
     response = { success: false, message: "Error getting crews by project" };
+    console.log(error);
   }
-  // console.log(response);
+  console.log("crews", crews);
+  console.log(response);
   res.json(response);
 };
 
@@ -356,6 +414,8 @@ export {
   loginUser,
   activateUser,
   getUserByEmail,
+  getNewUsers,
   getCrews,
   getContractors,
+  getAdmins,
 };

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import taskModel from "./taskModel.js";
 // import { userSchema } from "./userModel.js";
 
 const projectSchema = new mongoose.Schema({
@@ -14,21 +15,21 @@ const projectSchema = new mongoose.Schema({
     },
     required: true,
   },
-  // crews: {
-  //   // type: [
-  //   //   {
-  //   //     type: mongoose.SchemaTypes.ObjectId,
-  //   //     ref: "User",
-  //   //   },
-  //   // ],
-
-  //   default: [],
-  // },
-  instructions: {
+  crews: {
     type: [
       {
         type: mongoose.SchemaTypes.ObjectId,
-        ref: "Instruction",
+        ref: "User",
+      },
+    ],
+
+    default: [],
+  },
+  tasks: {
+    type: [
+      {
+        type: mongoose.SchemaTypes.ObjectId,
+        ref: "Task",
       },
     ],
     default: [],

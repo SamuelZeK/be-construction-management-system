@@ -1,8 +1,8 @@
 import express from "express";
 import cors from "cors";
-import connectToDB from "./config/db.js";
-import userModel from "./models/userModel.js";
-import projectModel from "./models/projectModel.js";
+import userModel from "./app/models/userModel.js";
+import connectToDB from "./app/config/db.js";
+import projectModel from "./app/models/projectModel.js";
 import dotenv from "dotenv";
 // import
 

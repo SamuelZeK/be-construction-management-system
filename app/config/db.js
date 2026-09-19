@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 
-const connectToDB = async (urlVar = "MONGO_URI") => {
+const connectToDB = async (urlVar = "MONGO_URL") => {
   const mongoURI = process.env[urlVar];
   console.log("mongo uri", mongoURI);
   try {

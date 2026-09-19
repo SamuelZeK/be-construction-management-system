@@ -1,9 +1,10 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import logger from "./middleware/logger.js";
-import connectToDB from "./config/db.js";
-import userRouter from "./routes/userRoute.js";
+import logger from "./app/middleware/logger.js";
+import connectToDB from "./app/config/db.js";
+import userRouter from "./app/routes/userRoute.js";
+import projectRouter from "./app/routes/projectRoute.js";
 // import
 
 dotenv.config();
@@ -18,6 +19,7 @@ app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
 app.use(logger);
 app.use(userRouter);
+app.use(projectRouter);
 
 app.get("/", (req, res) => res.send("API working"));
 

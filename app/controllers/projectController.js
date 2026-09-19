@@ -1,5 +1,5 @@
 import projectModel from "../models/projectModel.js";
-import userController from "./userController.js";
+// import userController from "./userController.js";
 
 const getProjects = async (req, res) => {
   const {
@@ -20,18 +20,21 @@ const getProjects = async (req, res) => {
   if (contractorName) queryObject = { ...queryObject, contractorName };
   if (crewName) queryObject = { ...queryObject, crews: { $in: [crewName] } };
   try {
-    const projects = projectModel.find(queryObject);
+    const projects = await projectModel.find(queryObject).populate("tasks");
+    console.log("Here is projects", projects);
     response = {
       success: true,
-      projects: projects.map((project) => ({
-        ...project.populate("instructions"),
+      data: projects,
+      data: projects.map((project) => ({
+        ...project.toObject(),
         id: project._id,
       })),
     };
+    console.log("projects", projects);
   } catch (error) {
-    response = { success: false, message: "Error getting projects" };
+    response = { success: false, message: "Error getting projects", error };
   }
-  // console.log(response);
+  console.log("response from getProjects", response);
   res.json(response);
 };
 
@@ -65,7 +68,10 @@ const addCrewsToProject = async (req, res) => {
     const project = projectModel.findOne({ name: projectName });
     if (!project) throw new Error("Project not found");
     project.crews = [...project.crews, ...crews];
-    await crews.forEach(crew=>{crew.projects.push(project);await crew.save();})
+    await crews.forEach((crew) => {
+      crew.projects.push(project);
+      crew.save();
+    });
     await project.save();
 
     reponse = { success: true, crews: project.crews };
@@ -93,25 +99,22 @@ const completeProject = async (req, res) => {
   res.json(response);
 };
 
-
-const getInstructionsByProject = async (req, res) => {
+const getTasksByProject = async (req, res) => {
   const { projectName } = req.body;
   let response;
   try {
     const project = await projectModel.find({ name: projectName });
     if (!project)
-      throw new Error(
-        "Project name not found in getting instructions by project",
-      );
-    response = { success: true, instructions: project.instructions };
+      throw new Error("Project name not found in getting tasks by project");
+    response = { success: true, tasks: project.tasks };
   } catch (error) {
     response = {
       success: false,
-      message: "Error getting instructions by project",
+      message: "Error getting tasks by project",
     };
   }
   // console.log(response);
   res.json(response);
 };
 
-export {getProjects, createProject, addCrewsToProject, completeProject}
+export { getProjects, createProject, addCrewsToProject, completeProject };
